@@ -17,6 +17,7 @@ from .const import (
     DEFAULT_INCLUDE_WEEKPLAN_GENERAL,
     DEFAULT_INCLUDE_WEEKPLAN_SCHEDULE,
     DEFAULT_SHOW_HOMEWORK_SENSORS,
+    DEFAULT_SHOW_NOTICEBOARD,
     DEFAULT_SHOW_WEEKPLAN_FOCUS_SENSORS,
     DEFAULT_SHOW_WEEKPLAN_GENERAL_SENSORS,
     DEFAULT_SHOW_WEEKPLAN_SCHEDULE_SENSORS,
@@ -31,6 +32,7 @@ from .const import (
     OPT_INCLUDE_WEEKPLAN_SCHEDULE,
     OPT_SELECTED_CHILDREN,
     OPT_SHOW_HOMEWORK_SENSORS,
+    OPT_SHOW_NOTICEBOARD,
     OPT_SHOW_WEEKPLAN_FOCUS_SENSORS,
     OPT_SHOW_WEEKPLAN_GENERAL_SENSORS,
     OPT_SHOW_WEEKPLAN_SCHEDULE_SENSORS,
@@ -276,6 +278,8 @@ async def async_setup_entry(
 
     if show_homework:
         entities.append(ForaeldreIntraAllHomeworkSensor(hass, coordinator, entry))
+    if entry.options.get(OPT_SHOW_NOTICEBOARD, DEFAULT_SHOW_NOTICEBOARD):
+        entities.append(ForaeldreIntraNoticeboardSensor(coordinator, entry))
 
     for child_name in children:
         if selected_children and child_name not in set(selected_children):
@@ -318,6 +322,31 @@ class ForaeldreIntraBaseSensor(CoordinatorEntity[ForaldreIntraCoordinator], Sens
         merged = dict(STANDARD_SUBJECT_ALIASES)
         merged.update(user_aliases)
         return merged
+
+
+class ForaeldreIntraNoticeboardSensor(ForaeldreIntraBaseSensor):
+    """Publish the current noticeboard, keeping post text out of Recorder."""
+
+    _attr_name = "ForældreIntra opslagstavle"
+    _attr_icon = "mdi:bulletin-board"
+    _unrecorded_attributes = frozenset({"items"})
+
+    def __init__(self, coordinator: ForaldreIntraCoordinator, entry: ConfigEntry) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{entry.entry_id}_noticeboard"
+
+    @property
+    def available(self) -> bool:
+        return super().available and (self.coordinator.data or {}).get("noticeboard") is not None
+
+    @property
+    def native_value(self) -> int | None:
+        posts = (self.coordinator.data or {}).get("noticeboard")
+        return len(posts) if posts is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"items": (self.coordinator.data or {}).get("noticeboard") or []}
 
 
 class ForaeldreIntraAllHomeworkSensor(ForaeldreIntraBaseSensor):

@@ -29,6 +29,7 @@
           "selected_children": "Children",
           "display_period": "Display period",
           "show_homework_sensors": "Show homework sensors",
+          "show_noticeboard": "Show the noticeboard",
           "add_homework_markdown": "Add markdown to homework",
           "include_weekplan_general": "Include General in combined weekly plan",
           "include_weekplan_focus": "Include Focus in combined weekly plan",

@@ -29,6 +29,7 @@
           "selected_children": "Børn",
           "display_period": "Visningsperiode",
           "show_homework_sensors": "Vis lektie-sensorer",
+          "show_noticeboard": "Vis Opslagstavlen",
           "add_homework_markdown": "Tilføj markdown til lektier",
           "include_weekplan_general": "Medtag Generelt i samlet ugeplan",
           "include_weekplan_focus": "Medtag Fokus i samlet ugeplan",

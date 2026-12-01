@@ -18,6 +18,7 @@ from .const import (
     DEFAULT_INCLUDE_WEEKPLAN_GENERAL,
     DEFAULT_INCLUDE_WEEKPLAN_SCHEDULE,
     DEFAULT_SHOW_HOMEWORK_SENSORS,
+    DEFAULT_SHOW_NOTICEBOARD,
     DEFAULT_SHOW_WEEKPLAN_FOCUS_SENSORS,
     DEFAULT_SHOW_WEEKPLAN_GENERAL_SENSORS,
     DEFAULT_SHOW_WEEKPLAN_SCHEDULE_SENSORS,
@@ -33,6 +34,7 @@ from .const import (
     OPT_INCLUDE_WEEKPLAN_SCHEDULE,
     OPT_SELECTED_CHILDREN,
     OPT_SHOW_HOMEWORK_SENSORS,
+    OPT_SHOW_NOTICEBOARD,
     OPT_SHOW_WEEKPLAN_FOCUS_SENSORS,
     OPT_SHOW_WEEKPLAN_GENERAL_SENSORS,
     OPT_SHOW_WEEKPLAN_SCHEDULE_SENSORS,
@@ -218,6 +220,12 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             vol.Required(
                 OPT_SHOW_HOMEWORK_SENSORS,
                 default=existing.get(OPT_SHOW_HOMEWORK_SENSORS, DEFAULT_SHOW_HOMEWORK_SENSORS),
+            )
+        ] = bool
+        schema_dict[
+            vol.Required(
+                OPT_SHOW_NOTICEBOARD,
+                default=existing.get(OPT_SHOW_NOTICEBOARD, DEFAULT_SHOW_NOTICEBOARD),
             )
         ] = bool
         schema_dict[

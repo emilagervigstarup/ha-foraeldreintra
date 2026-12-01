@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote, unquote
 
 from aiohttp import ClientSession
 from bs4 import BeautifulSoup
@@ -12,6 +13,7 @@ from .api_parser import (
     _extract_diary_id,
     _extract_latest_weekplan_from_list,
     _parse_homework_notes,
+    _parse_noticeboard,
     _parse_weekplan_page,
 )
 
@@ -164,6 +166,21 @@ class ForaldreIntraClient:
                     children.append(Child(id=child_id, name=child_name))
 
         return children
+
+    async def get_noticeboard_for_children(self, children: list[Child]) -> list[dict[str, Any]]:
+        """Read the front-page feed for each selected child."""
+        posts: dict[str, dict[str, Any]] = {}
+        for child in children:
+            name = unquote(child.name)
+            url = f"{self._base_url}/parent/{child.id}/{quote(name, safe='')}/Index"
+            child_posts = _parse_noticeboard(await self._get_text(url))
+            if child_posts is None:
+                raise ForaldreIntraError("Opslagstavlen kunne ikke genkendes")
+            for post in child_posts:
+                entry = posts.setdefault(post["id"], {**post, "url": url, "children": []})
+                if name not in entry["children"]:
+                    entry["children"].append(name)
+        return list(posts.values())
 
     async def get_homework(self) -> list[dict[str, Any]]:
         """Henter lektier for alle børn."""

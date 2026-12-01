@@ -31,6 +31,43 @@ def _clean_child_name(name: str) -> str:
     return n
 
 
+def _parse_noticeboard(html_text: str) -> list[dict[str, str]] | None:
+    """Read the parent dashboard's post feed, or return None for an unrecognized page."""
+    soup = BeautifulSoup(html_text, "html.parser")
+    boards = soup.select(".sk-news-container")
+    if not boards:
+        return None
+
+    posts = []
+    for board in boards:
+        for item in board.select(".sk-news-item[data-feed-item-id][data-feed-item-type]"):
+            content = item.select_one(".sk-news-item-content")
+            if content is None:
+                continue
+
+            author = item.select_one(".sk-news-item-author")
+            timestamp = item.select_one(".sk-news-item-timestamp")
+            for control in content.select(
+                ".sk-tb-toggler, .sk-context-menu-link-container, script, style"
+            ):
+                control.decompose()
+
+            text = content.get_text(" ", strip=True)
+            if not text and not item.select_one(".sk-news-item-footer a, .sk-attachments-list a"):
+                continue
+
+            posts.append({
+                "id": f"{item['data-feed-item-type']}:{item['data-feed-item-id']}",
+                "author": author.get_text(" ", strip=True) if author else "",
+                "published": timestamp.get_text(" ", strip=True) if timestamp else "",
+                "text": text,
+            })
+
+    if not posts and any(board.select_one(".sk-news-item") for board in boards):
+        return None
+    return posts
+
+
 def _extract_diary_id(html_text: str) -> str | None:
     m = re.search(r"weeklyplansandhomework/diary/(\d+)", html_text)
     if m:

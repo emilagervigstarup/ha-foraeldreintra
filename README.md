@@ -77,6 +77,36 @@ Det medfølgende custom card gør det nemt at vise lektier direkte i dit dashboa
 
 > Bemærk: Selve integrationen installeres via HACS som integration.
 
+### Opslagstavlen
+
+Sensoren `sensor.foraeldreintra_opslagstavle` henter de opslag, der vises på forsiden i
+ForældreIntra for de valgte børn. Opslag med samme ID vises én gang. Under integrationens
+indstillinger kan du slå **Vis Opslagstavlen** fra. Opslagsteksten er tilgængelig i Home
+Assistant og gemmes ikke af Recorder.
+
+Vis de første ti opslag med et Markdown-kort på dit dashboard.
+
+```yaml
+type: markdown
+title: Opslagstavlen
+entity_id: sensor.foraeldreintra_opslagstavle
+content: |
+  {% set sensor = 'sensor.foraeldreintra_opslagstavle' %}
+  {% set posts = state_attr(sensor, 'items') or [] %}
+  {% if not has_value(sensor) %}
+  Opslagstavlen er ikke tilgængelig lige nu.
+  {% else %}
+  {% for post in posts[:10] %}
+  <p><strong>{{ post.author | e }}</strong> {{ post.published | e }}</p>
+  <p>{{ post.text | e }}</p>
+  <p><a href="{{ post.url | e }}">Åbn i ForældreIntra</a></p>
+
+  {% else %}
+  Der er ingen opslag.
+  {% endfor %}
+  {% endif %}
+```
+
 ---
 
 ## Lovelace resource (kortets JavaScript)

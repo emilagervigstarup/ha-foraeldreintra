@@ -8,6 +8,8 @@ PLATFORMS = ["sensor"]
 
 # Options
 OPT_SELECTED_CHILDREN = "selected_children"
+OPT_SHOW_NOTICEBOARD = "show_noticeboard"
+DEFAULT_SHOW_NOTICEBOARD = True
 
 # Lektier
 OPT_SHOW_HOMEWORK_SENSORS = "show_homework_sensors"

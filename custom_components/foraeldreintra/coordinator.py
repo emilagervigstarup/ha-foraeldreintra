@@ -4,6 +4,7 @@ from datetime import timedelta
 import logging
 from typing import Any
 
+from aiohttp import ClientError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -15,8 +16,12 @@ from .const import (
     CONF_SCHOOL_URL,
     CONF_USERNAME,
     DEFAULT_SCAN_INTERVAL_MINUTES,
+    DEFAULT_SHOW_NOTICEBOARD,
     DOMAIN,
+    OPT_SELECTED_CHILDREN,
+    OPT_SHOW_NOTICEBOARD,
 )
+from .decoding import _decode_display_value
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -109,11 +114,26 @@ class ForaldreIntraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         items = await self.client.get_homework_for_children(children) if children else []
         weeklyplans = await self.client.get_weekplans_for_children(children) if children else {}
+        noticeboard = None
+        if children and self.entry.options.get(OPT_SHOW_NOTICEBOARD, DEFAULT_SHOW_NOTICEBOARD):
+            selected = {
+                _decode_display_value(name)
+                for name in self.entry.options.get(OPT_SELECTED_CHILDREN, [])
+            }
+            board_children = [
+                child for child in children if not selected or _decode_display_value(child.name) in selected
+            ]
+            if board_children:
+                try:
+                    noticeboard = await self.client.get_noticeboard_for_children(board_children)
+                except (ForaldreIntraAuthError, ForaldreIntraError, ClientError, TimeoutError):
+                    _LOGGER.warning("Opslagstavlen kunne ikke hentes. Lektier og ugeplaner opdateres videre.")
 
         return {
             "children": [{"id": c.id, "name": c.name} for c in children],
             "items": items,
             "weeklyplans": weeklyplans,
+            "noticeboard": noticeboard,
         }
 
     def _is_valid_result(self, data: dict[str, Any] | None) -> bool:
@@ -128,9 +148,8 @@ class ForaldreIntraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not children:
             return False
 
-        # Hvis der er børn men både ugeplaner og lektier er helt tomme,
-        # er det ofte tegn på udløbet session / fejlsvar snarere end reel "ingen data".
-        if not weeklyplans and not items:
+        # En genkendt opslagstavle tæller også som svar, selv hvis den er tom.
+        if not weeklyplans and not items and data.get("noticeboard") is None:
             return False
 
         return True
